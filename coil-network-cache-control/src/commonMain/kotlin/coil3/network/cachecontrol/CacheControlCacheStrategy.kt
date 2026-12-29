@@ -100,9 +100,11 @@ class CacheControlCacheStrategy @JvmOverloads constructor(
         private var expiresString: String? = null
         private var expires: Instant? = null
             get() = field ?: expiresString?.let { expiresString ->
-                when (expiresString) {
-                    "0" -> Instant.DISTANT_PAST
-                    else -> Instant.parse(expiresString, BROWSER_DATE_TIME_FORMAT)
+                try {
+                    Instant.parse(expiresString, BROWSER_DATE_TIME_FORMAT)
+                } catch (_: IllegalArgumentException) {
+                    // RFC 9111, 5.3: invalid dates (especially "0") mean already expired.
+                    Instant.DISTANT_PAST
                 }.also { field = it }
             }
 
